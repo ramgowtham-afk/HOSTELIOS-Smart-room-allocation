@@ -1,0 +1,913 @@
+
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>HostelOS - Smart Room Allocation</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f1f5f9;
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* SIDEBAR */
+    .sidebar {
+      width: 220px;
+      background: #1e293b;
+      color: white;
+      padding: 24px 16px;
+      position: fixed;
+      top: 0; left: 0;
+      height: 100vh;
+      z-index: 1000;
+      overflow-y: auto;
+    }
+
+    .sidebar h1 {
+      font-size: 18px;
+      color: #60a5fa;
+      margin-bottom: 4px;
+    }
+
+    .sidebar p { font-size: 12px; color: #94a3b8; margin-bottom: 28px; }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      color: #cbd5e1;
+      margin-bottom: 4px;
+      transition: background 0.15s;
+    }
+
+    .nav-link:hover { background: #334155; color: white; }
+    .nav-link.active { background: #2563eb; color: white; }
+
+    /* MAIN */
+    .main {
+      margin-left: 220px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* RESPONSIVE SIDEBAR & MAIN */
+    @media (max-width: 768px) {
+      .sidebar {
+        width: 70px;
+        padding: 12px 8px;
+      }
+
+      .sidebar h1 {
+        font-size: 14px;
+        margin-bottom: 2px;
+      }
+
+      .sidebar p {
+        font-size: 10px;
+        margin-bottom: 16px;
+      }
+
+      .nav-link {
+        padding: 8px 10px;
+        font-size: 12px;
+        gap: 6px;
+      }
+
+      .main {
+        margin-left: 70px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .sidebar {
+        width: 60px;
+        padding: 10px 6px;
+      }
+
+      .sidebar h1 {
+        font-size: 12px;
+        margin-bottom: 2px;
+      }
+
+      .sidebar p {
+        display: none;
+      }
+
+      .nav-link {
+        padding: 6px 8px;
+        font-size: 10px;
+        gap: 4px;
+        justify-content: center;
+      }
+
+      .main {
+        margin-left: 60px;
+      }
+    }
+
+    /* NAVBAR */
+    .navbar {
+      background: white;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 0 28px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .navbar span { font-size: 16px; font-weight: 600; color: #334155; }
+    .badge { background: #dcfce7; color: #16a34a; font-size: 12px; padding: 4px 10px; border-radius: 20px; }
+
+    /* CONTENT */
+    .content { padding: 28px; }
+
+    @media (max-width: 768px) {
+      .navbar {
+        padding: 0 16px;
+      }
+
+      .navbar span { font-size: 14px; }
+
+      .content { padding: 16px; }
+    }
+
+    @media (max-width: 480px) {
+      .navbar {
+        padding: 0 12px;
+        height: 48px;
+      }
+
+      .navbar span { font-size: 13px; }
+      .badge { font-size: 11px; padding: 3px 8px; }
+
+      .content { padding: 12px; }
+    }
+
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* CARDS */
+    .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+
+    .card {
+      background: white;
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+    }
+
+    .card-icon { font-size: 32px; }
+    .card-label { font-size: 12px; color: #64748b; }
+    .card-value { font-size: 28px; font-weight: 700; margin-top: 2px; }
+
+    .card.blue .card-value { color: #2563eb; }
+    .card.green .card-value { color: #16a34a; }
+    .card.red .card-value { color: #dc2626; }
+    .card.purple .card-value { color: #7c3aed; }
+
+    @media (max-width: 1200px) {
+      .cards { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    @media (max-width: 768px) {
+      .cards { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+
+      .card {
+        padding: 16px;
+        gap: 12px;
+      }
+
+      .card-icon { font-size: 28px; }
+      .card-label { font-size: 11px; }
+      .card-value { font-size: 24px; }
+    }
+
+    @media (max-width: 480px) {
+      .cards { grid-template-columns: 1fr; gap: 10px; }
+
+      .card {
+        padding: 12px;
+        gap: 10px;
+        flex-direction: column;
+        text-align: center;
+      }
+
+      .card-icon { font-size: 24px; }
+      .card-label { font-size: 10px; }
+      .card-value { font-size: 20px; }
+    }
+
+    /* BOX */
+    .box {
+      background: white;
+      border-radius: 14px;
+      padding: 24px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+      margin-bottom: 24px;
+    }
+
+    .box h3 { font-size: 15px; font-weight: 600; color: #334155; margin-bottom: 16px; }
+
+    @media (max-width: 768px) {
+      .box {
+        padding: 16px;
+        margin-bottom: 16px;
+      }
+
+      .box h3 { font-size: 14px; margin-bottom: 12px; }
+    }
+
+    @media (max-width: 480px) {
+      .box {
+        padding: 12px;
+        margin-bottom: 12px;
+        border-radius: 10px;
+      }
+
+      .box h3 { font-size: 13px; margin-bottom: 10px; }
+    }
+
+    /* FORM */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-grid.one { grid-template-columns: 1fr auto; }
+
+    input, select {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 14px;
+      color: #334155;
+      outline: none;
+      transition: border 0.15s;
+    }
+
+    input:focus, select:focus { border-color: #3b82f6; }
+
+    @media (max-width: 768px) {
+      .form-grid { grid-template-columns: 1fr; gap: 10px; }
+      .form-grid.one { grid-template-columns: 1fr; }
+
+      input, select {
+        padding: 9px 12px;
+        font-size: 13px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .form-grid { gap: 8px; }
+
+      input, select {
+        padding: 8px 10px;
+        font-size: 14px;
+      }
+    }
+
+    .btn {
+      background: #2563eb;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 20px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn:hover { background: #1d4ed8; }
+    .btn:disabled { background: #94a3b8; cursor: not-allowed; }
+    .btn.full { width: 100%; padding: 12px; font-size: 15px; margin-top: 8px; }
+    .btn.big { width: 100%; padding: 14px; font-size: 16px; border-radius: 12px; }
+
+    @media (max-width: 768px) {
+      .btn {
+        padding: 9px 16px;
+        font-size: 13px;
+      }
+
+      .btn.full { padding: 10px; font-size: 13px; }
+      .btn.big { padding: 12px; font-size: 14px; }
+    }
+
+    @media (max-width: 480px) {
+      .btn {
+        padding: 8px 12px;
+        font-size: 12px;
+        width: 100%;
+        margin-top: 5px;
+      }
+
+      .btn.full { padding: 9px; font-size: 12px; margin-top: 6px; }
+      .btn.big { padding: 11px; font-size: 13px; margin-top: 8px; }
+    }
+
+    /* TABLE */
+    .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid #e2e8f0; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    thead tr { background: #f8fafc; }
+    th { padding: 11px 16px; text-align: left; font-size: 12px; color: #475569; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid #e2e8f0; }
+    td { padding: 11px 16px; color: #334155; border-bottom: 1px solid #f1f5f9; }
+    tr:hover td { background: #f8fafc; }
+    tr:last-child td { border-bottom: none; }
+
+    @media (max-width: 768px) {
+      table {
+        font-size: 12px;
+      }
+
+      th { padding: 9px 12px; font-size: 11px; }
+      td { padding: 9px 12px; }
+    }
+
+    @media (max-width: 480px) {
+      .table-wrap { border: none; }
+
+      table {
+        font-size: 10px;
+        display: block;
+        padding: 0;
+      }
+
+      thead {
+        display: none;
+      }
+
+      tbody {
+        display: block;
+      }
+
+      tr {
+        display: block;
+        margin-bottom: 12px;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 10px;
+        background: white;
+      }
+
+      td {
+        display: block;
+        padding: 6px 0;
+        border: none;
+        text-align: right;
+        padding-left: 50%;
+        position: relative;
+      }
+
+      td:before {
+        content: attr(data-label);
+        position: absolute;
+        left: 8px;
+        font-weight: 600;
+        text-align: left;
+        color: #475569;
+      }
+
+      tr:hover td {
+        background: transparent;
+      }
+    }
+
+    .tag { display: inline-block; padding: 3px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+    .tag.green { background: #dcfce7; color: #16a34a; }
+    .tag.red { background: #fee2e2; color: #dc2626; }
+    .tag.blue { background: #dbeafe; color: #2563eb; }
+
+    @media (max-width: 480px) {
+      .tag {
+        padding: 2px 8px;
+        font-size: 10px;
+      }
+    }
+
+    /* TOAST */
+    .toast {
+      position: fixed;
+      bottom: 24px; right: 24px;
+      padding: 12px 20px;
+      border-radius: 10px;
+      color: white;
+      font-size: 14px;
+      font-weight: 500;
+      z-index: 999;
+      display: none;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    .toast.success { background: #16a34a; }
+    .toast.error { background: #dc2626; }
+    .toast.show { display: block; }
+
+    @media (max-width: 480px) {
+      .toast {
+        bottom: 16px;
+        right: 12px;
+        padding: 10px 12px;
+        font-size: 12px;
+        left: 12px;
+        right: auto;
+      }
+    }
+
+    /* EMPTY STATE */
+    .empty { text-align: center; padding: 40px; color: #94a3b8; }
+    .empty p:first-child { font-size: 36px; margin-bottom: 8px; }
+
+    @media (max-width: 480px) {
+      .empty {
+        padding: 24px;
+      }
+
+      .empty p:first-child { font-size: 28px; }
+      .empty p { font-size: 12px; }
+    }
+
+    /* SPINNER */
+    .spinner {
+      display: none;
+      width: 36px; height: 36px;
+      border: 4px solid #dbeafe;
+      border-top-color: #2563eb;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin: 60px auto;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 480px) {
+      .spinner {
+        margin: 40px auto;
+        width: 28px;
+        height: 28px;
+        border: 3px solid #dbeafe;
+      }
+    }
+
+    .block-list { display: flex; flex-direction: column; gap: 8px; }
+    .block-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 16px; background: #f8fafc;
+      border: 1px solid #e2e8f0; border-radius: 8px;
+    }
+    .block-num {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: #dbeafe; color: #2563eb;
+      font-size: 12px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    @media (max-width: 768px) {
+      .block-list { gap: 6px; }
+      .block-item {
+        padding: 8px 12px;
+        font-size: 13px;
+        gap: 10px;
+      }
+      .block-num {
+        width: 24px;
+        height: 24px;
+        font-size: 11px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .block-list { gap: 5px; }
+      .block-item {
+        padding: 6px 10px;
+        font-size: 11px;
+        gap: 8px;
+      }
+      .block-num {
+        width: 22px;
+        height: 22px;
+        font-size: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <h1>🏨 HostelOS</h1>
+  <p>Admin Dashboard</p>
+  <div class="nav-link active" onclick="showPage('dashboard', this)">🏠 Dashboard</div>
+  <div class="nav-link" onclick="showPage('students', this)">👨‍🎓 Students</div>
+  <div class="nav-link" onclick="showPage('rooms', this)">🛏️ Rooms</div>
+  <div class="nav-link" onclick="showPage('blocks', this)">🏢 Blocks</div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="navbar">
+    <span id="page-title">Dashboard</span>
+    <span class="badge">● Live</span>
+  </div>
+
+  <div class="content">
+
+    <!-- DASHBOARD PAGE -->
+    <div class="page active" id="page-dashboard">
+      <div class="cards">
+        <div class="card blue"><div class="card-icon">👨‍🎓</div><div><div class="card-label">Total Students</div><div class="card-value" id="c-total">—</div></div></div>
+        <div class="card green"><div class="card-icon">✅</div><div><div class="card-label">Allocated</div><div class="card-value" id="c-alloc">—</div></div></div>
+        <div class="card red"><div class="card-icon">⚠️</div><div><div class="card-label">Unallocated</div><div class="card-value" id="c-unalloc">—</div></div></div>
+        <div class="card purple"><div class="card-icon">🛏️</div><div><div class="card-label">Total Vacancy</div><div class="card-value" id="">100</div></div></div>
+      </div>
+      <div class="box" style="max-width:480px">
+        <h3>Run Room Allocation</h3>
+        <p style="font-size:13px;color:#64748b;margin-bottom:16px;">Allocates rooms by year priority (4th → 1st). Preferred blocks considered first.</p>
+        <button class="btn big" id="alloc-btn" onclick="runAllocation()">🚀 Run Allocation</button>
+        <p id="alloc-note" style="font-size:12px;color:#ef4444;margin-top:8px;text-align:center;display:none;">No students registered yet.</p>
+      </div>
+    </div>
+
+    <!-- STUDENTS PAGE -->
+    <div class="page" id="page-students">
+      <div class="box">
+        <h3>Register New Student</h3>
+        <div class="form-grid">
+          <input id="s-name" placeholder="Full Name" />
+          <input id="s-reg" placeholder="Register Number" />
+          <select id="s-year">
+            <option value="">Select Year</option>
+            <option value="1">1st Year</option>
+            <option value="2">2nd Year</option>
+            <option value="3">3rd Year</option>
+            <option value="4">4th Year</option>
+          </select>
+          <input id="s-dept" placeholder="Department" />
+          <select id="s-pref" style="grid-column:span 2">
+            <option value="">Preferred Block (Optional)</option>
+          </select>
+        </div>
+        <button class="btn full" onclick="addStudent()">+ Register Student</button>
+      </div>
+      <div class="box">
+        <h3 id="students-count">All Students</h3>
+        <div id="students-spinner" class="spinner"></div>
+        <div class="table-wrap" id="students-table-wrap"></div>
+      </div>
+    </div>
+
+    <!-- ROOMS PAGE -->
+    <div class="page" id="page-rooms">
+      <div class="box">
+        <h3>Add New Room</h3>
+        <div class="form-grid">
+          <input id="r-num" placeholder="Room Number (e.g. 101)" />
+          <select id="r-block">
+            <option value="">Select Block</option>
+          </select>
+          <input id="r-cap" type="number" min="1" placeholder="Capacity" />
+        </div>
+        <button class="btn full" onclick="addRoom()">+ Add Room</button>
+      </div>
+      <div class="box">
+        <h3 id="rooms-count">All Rooms</h3>
+        <div id="rooms-spinner" class="spinner"></div>
+        <div class="table-wrap" id="rooms-table-wrap"></div>
+      </div>
+    </div>
+
+    <!-- BLOCKS PAGE -->
+    <div class="page" id="page-blocks">
+      <div class="box" style="max-width:440px">
+        <h3>Add New Block</h3>
+        <div class="form-grid one">
+          <input id="b-name" placeholder="Block Name (e.g. A, Men's Block)" />
+          <button class="btn" onclick="addBlock()">+ Add</button>
+        </div>
+      </div>
+      <div class="box" style="max-width:440px">
+        <h3 id="blocks-count">All Blocks</h3>
+        <div id="blocks-list"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+  const BASE = 'http://127.0.0.1:5000';
+
+  // ─── Navigation ───────────────────────────────────────────
+  function showPage(name, el) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-link').forEach(n => n.classList.remove('active'));
+    document.getElementById('page-' + name).classList.add('active');
+    el.classList.add('active');
+    document.getElementById('page-title').textContent = el.textContent.trim().replace(/^\S+\s/, '');
+
+    if (name === 'dashboard') loadSummary();
+    if (name === 'students') { loadBlocks(); loadStudents(); }
+    if (name === 'rooms') { loadBlocksForRooms(); loadRooms(); }
+    if (name === 'blocks') loadBlocks();
+  }
+
+  // ─── Toast ────────────────────────────────────────────────
+  function showToast(msg, type) {
+    const t = document.getElementById('toast');
+    t.textContent = (type === 'success' ? '✅ ' : '❌ ') + msg;
+    t.className = 'toast show ' + type;
+    setTimeout(() => t.className = 'toast', 3000);
+  }
+
+  // ─── API Helper ───────────────────────────────────────────
+  async function api(method, path, body) {
+    const opts = { method, headers: { 'Content-Type': 'application/json' } };
+    if (body) opts.body = JSON.stringify(body);
+    const res = await fetch(BASE + path, opts);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Something went wrong');
+    return data;
+  }
+
+  // ─── Dashboard ────────────────────────────────────────────
+  async function loadSummary() {
+    try {
+      const d = await api('GET', '/allocation-summary');
+      document.getElementById('c-total').textContent = d.total_students;
+      document.getElementById('c-alloc').textContent = d.allocated;
+      document.getElementById('c-unalloc').textContent = d.unallocated;
+      document.getElementById('c-vacancy').textContent = d.total_vacancy;
+
+      const note = document.getElementById('alloc-note');
+      const btn = document.getElementById('alloc-btn');
+      if (d.total_students === 0) { note.style.display = 'block'; btn.disabled = true; }
+      else { note.style.display = 'none'; btn.disabled = false; }
+    } catch (e) {
+      showToast('Failed to load summary', 'error');
+    }
+  }
+
+  async function runAllocation() {
+    const btn = document.getElementById('alloc-btn');
+    btn.disabled = true;
+    btn.textContent = '⏳ Allocating...';
+    try {
+      const d = await api('POST', '/allocate');
+      showToast(`Done! ${d.allocated} students allocated.`, 'success');
+      loadSummary();
+    } catch (e) {
+      showToast(e.message, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '🚀 Run Allocation';
+    }
+  }
+
+  // ─── Blocks ───────────────────────────────────────────────
+  async function loadBlocks() {
+    try {
+      const blocks = await api('GET', '/blocks');
+      document.getElementById('blocks-count').textContent = `All Blocks (${blocks.length})`;
+
+      // Populate dropdowns
+      ['s-pref', 'r-block'].forEach(id => {
+        const sel = document.getElementById(id);
+        if (!sel) return;
+        const first = sel.options[0].outerHTML;
+        sel.innerHTML = first;
+        blocks.forEach(b => {
+          const opt = document.createElement('option');
+          opt.value = id === 'r-block' ? b.id : b.name;
+          opt.textContent = 'Block ' + b.name;
+          sel.appendChild(opt);
+        });
+      });
+
+      // Block list
+      const list = document.getElementById('blocks-list');
+      if (!list) return;
+      if (blocks.length === 0) {
+        list.innerHTML = '<div class="empty"><p>🏢</p><p>No blocks added yet.</p></div>';
+        return;
+      }
+      list.innerHTML = '<div class="block-list">' +
+        blocks.map((b, i) =>
+          `<div class="block-item"><div class="block-num">${i+1}</div><span style="font-size:14px;font-weight:500;color:#334155">Block ${b.name}</span></div>`
+        ).join('') + '</div>';
+    } catch (e) {
+      showToast('Failed to load blocks', 'error');
+    }
+  }
+
+  async function loadBlocksForRooms() {
+    await loadBlocks();
+  }
+
+  async function addBlock() {
+    const name = document.getElementById('b-name').value.trim();
+    if (!name) { showToast('Enter a block name', 'error'); return; }
+    try {
+      await api('POST', '/blocks', { name });
+      showToast(`Block "${name}" added!`, 'success');
+      document.getElementById('b-name').value = '';
+      loadBlocks();
+    } catch (e) {
+      showToast(e.message, 'error');
+    }
+  }
+
+  // ─── Rooms ────────────────────────────────────────────────
+  async function loadRooms() {
+    const wrap = document.getElementById('rooms-table-wrap');
+    const spinner = document.getElementById('rooms-spinner');
+    spinner.style.display = 'block';
+    try {
+      const rooms = await api('GET', '/rooms');
+      document.getElementById('rooms-count').textContent = `All Rooms (${rooms.length})`;
+      spinner.style.display = 'none';
+      if (rooms.length === 0) {
+        wrap.innerHTML = '<div class="empty"><p>🛏️</p><p>No rooms added yet.</p></div>';
+        return;
+      }
+      wrap.innerHTML = `<table>
+        <thead><tr><th>Room No.</th><th>Block</th><th>Capacity</th><th>Occupied</th><th>Available Beds</th></tr></thead>
+        <tbody>
+          ${rooms.map(r => `<tr>
+            <td>${r.room_number}</td>
+            <td>${r.block_name}</td>
+            <td>${r.capacity}</td>
+            <td>${r.occupied_count}</td>
+            <td><span class="tag ${r.vacancy > 0 ? 'green' : 'red'}">${r.vacancy} beds</span></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+    } catch (e) {
+      spinner.style.display = 'none';
+      showToast('Failed to load rooms', 'error');
+    }
+  }
+
+  async function addRoom() {
+    const num = document.getElementById('r-num').value.trim();
+    const block_id = document.getElementById('r-block').value;
+    const capacity = document.getElementById('r-cap').value;
+    if (!num || !block_id || !capacity) { showToast('Fill all room fields', 'error'); return; }
+    try {
+      await api('POST', '/rooms', { room_number: num, block_id: parseInt(block_id), capacity: parseInt(capacity) });
+      showToast('Room added!', 'success');
+      document.getElementById('r-num').value = '';
+      document.getElementById('r-cap').value = '';
+      loadRooms();
+    } catch (e) {
+      showToast(e.message, 'error');
+    }
+  }
+
+  // ─── Students ─────────────────────────────────────────────
+  async function loadStudents() {
+    const wrap = document.getElementById('students-table-wrap');
+    const spinner = document.getElementById('students-spinner');
+    spinner.style.display = 'block';
+    try {
+      const students = await api('GET', '/students');
+      document.getElementById('students-count').textContent = `All Students (${students.length})`;
+      spinner.style.display = 'none';
+      if (students.length === 0) {
+        wrap.innerHTML = '<div class="empty"><p>👨‍🎓</p><p>No students registered yet.</p></div>';
+        return;
+      }
+      const years = ['', '1st', '2nd', '3rd', '4th'];
+      wrap.innerHTML = `<table>
+        <thead><tr><th>Name</th><th>Reg. No.</th><th>Year</th><th>Department</th><th>Allocated Room</th></tr></thead>
+        <tbody>
+          ${students.map(s => `<tr>
+            <td>${s.name}</td>
+            <td>${s.register_number}</td>
+            <td>${years[s.year]} Year</td>
+            <td>${s.department}</td>
+            <td>${s.allocated_room
+              ? `<span class="tag green">${s.allocated_room} (${s.allocated_block})</span>`
+              : `<span class="tag red">Not Allocated</span>`}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+    } catch (e) {
+      spinner.style.display = 'none';
+      showToast('Failed to load students', 'error');
+    }
+  }
+
+  async function addStudent() {
+    const name = document.getElementById('s-name').value.trim();
+    const reg = document.getElementById('s-reg').value.trim();
+    const year = document.getElementById('s-year').value;
+    const dept = document.getElementById('s-dept').value.trim();
+    const pref = document.getElementById('s-pref').value;
+    if (!name || !reg || !year || !dept) { showToast('Fill all required fields', 'error'); return; }
+    try {
+      await api('POST', '/students', { name, register_number: reg, year: parseInt(year), department: dept, preference_block: pref || null });
+      showToast('Student registered!', 'success');
+      document.getElementById('s-name').value = '';
+      document.getElementById('s-reg').value = '';
+      document.getElementById('s-year').value = '';
+      document.getElementById('s-dept').value = '';
+      document.getElementById('s-pref').value = '';
+      loadStudents();
+    } catch (e) {
+      showToast(e.message, 'error');
+    }
+  }
+
+  // ─── Init ─────────────────────────────────────────────────
+  loadSummary();
+</script>
+<!-- ================= WAITLIST ================= -->
+<div class="box" style="">
+
+<h3>📋 Waitlist Priority</h3>
+
+<button class="btn secondary" onclick="loadWaitlist()">Load Waitlist</button>
+
+<table id="waitlistTable" style="margin-top:15px; width:100%">
+<thead>
+<tr>
+<th>Name</th>
+<th>Year</th>
+<th>Department</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+
+</div>
+
+
+
+<div class="box" style="">
+
+<h3>🔁 Room Swap (Admin)</h3>
+
+<input id="student1" placeholder="Student 1 ID">
+<input id="student2" placeholder="Student 2 ID">
+
+<br><br>
+
+<button class="btn" onclick="swapRooms()">Swap Rooms</button>
+
+<p id="swapResult"></p>
+
+</div>
+
+
+
+<div class="box" style="">
+
+<h3>📊 Hostel Analytics</h3>
+
+<button class="btn secondary" onclick="loadAnalytics()">Load Analytics</button>
+
+<p style="margin-top:10px">
+Occupancy Rate: <span id="occupancy">--</span>
+</p>
+
+<ul id="deptStats"></ul>
+
+</div>
+
+
+
+
+
+<!-- ================= LOAD JAVASCRIPT ================= -->
+
+<script src="app.js"></script>
+
+<script>
+
+loadSummary();
+
+</script>
+
+
+</body>
+</html>
